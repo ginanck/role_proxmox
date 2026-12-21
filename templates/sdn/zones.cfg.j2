@@ -1,0 +1,4 @@
+# Proxmox SDN zone (managed by role_proxmox)
+# No IPAM/DHCP: static-IP VMs only (this is the pfSense replacement for a LAN
+# where every VM already has a fixed address via cloud-init/net0).
+simple: {{ proxmox_sdn.zone }}

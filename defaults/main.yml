@@ -6,6 +6,20 @@
 
 proxmox_state: "present"
 
+# --- Proxmox SDN (simple zone + VNet + subnet, static IP only) --------------------
+# Replaces pfSense for LAN routing. NO IPAM / NO DHCP: VMs keep their static IPs
+# (cloud-init / net0 ip=...); the subnet only provides gateway + SNAT. Managed via
+# /etc/pve/sdn/*.cfg with `pvesh`. Writing the config stages SDN ("pending"); the
+# VNet bridge + gateway IP activate only when `proxmox_sdn_apply` is true (set at
+# cutover, after pfSense is stopped and VM NICs moved to the VNet).
+proxmox_sdn: {}
+  # zone: "lan"                 # simple zone name
+  # vnet: "lan"                 # VNet name
+  # subnet: "172.16.2.0/23"     # LAN CIDR
+  # gateway: "172.16.2.1"       # SDN subnet gateway (pfSense's old IP)
+  # snat: true                  # masquerade outbound LAN traffic
+proxmox_sdn_apply: false        # only set true at cutover time to activate SDN
+
 proxmox_network_interfaces: []
   # primary_interface: "enp41s0"
   # interfaces:

@@ -1,0 +1,9 @@
+# Proxmox SDN subnet (managed by role_proxmox)
+# Static-IP subnet: gateway + SNAT only (no dhcp-range = no IPAM/DHCP, no "free
+# ip" lookup — VMs keep their own addresses).
+# Subnet ID is <vnet>-<cidr> with '/' -> '-' (e.g. lan-172.16.2.0-23).
+subnet: {{ proxmox_sdn.vnet }}-{{ proxmox_sdn.subnet | replace('/', '-') }}
+	vnet {{ proxmox_sdn.vnet }}
+	gateway {{ proxmox_sdn.gateway }}
+{% if proxmox_sdn.snat | default(true) | bool %}	snat 1
+{% endif %}

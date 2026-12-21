@@ -10,3 +10,12 @@
   ansible.builtin.include_tasks: uninstall.yml
   when: proxmox_state == "absent"
   tags: ['uninstall']
+
+- name: Configure SDN (zone + VNet + subnet + dnsmasq DHCP)
+  ansible.builtin.include_tasks:
+    file: setup_sdn.yml
+    apply:
+      tags: ['sdn']
+  when: proxmox_sdn | default({}) | length > 0
+  tags: ['sdn']
+  run_once: true

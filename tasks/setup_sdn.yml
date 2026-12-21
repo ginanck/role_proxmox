@@ -1,0 +1,40 @@
+---
+# Proxmox SDN via config files (/etc/pve/sdn/*.cfg), which is the deterministic,
+# idempotent way to manage SDN — the files are templated and any change triggers a
+# reload. A single `simple` zone + one VNet + one subnet with SNAT replaces
+# pfSense for LAN routing. NO IPAM / NO DHCP: every VM keeps its own static IP
+# (cloud-init / net0 ip=...), the subnet only provides `gateway` + `snat`.
+#
+# Files (format confirmed against pve docs / SimplePlugin source, ipam/dhcp
+# optional on a simple zone):
+#   zones.cfg:    simple: <zone>
+#   vnets.cfg:    vnet: <vnet> / zone <zone>
+#   subnets.cfg:  subnet: <vnet>-<cidr/dashes> / vnet <vnet> / gateway / snat 1
+
+# /etc/pve/sdn already exists (part of pmxcfs, root:www-data). pmxcfs is a FUSE
+# filesystem that rejects chmod/chown, so write the .cfg files WITHOUT setting
+# mode/owner/group — pmxcfs applies its own defaults (0644 root:www-data).
+- name: Write the SDN zones config
+  ansible.builtin.template:
+    src: sdn/zones.cfg.j2
+    dest: /etc/pve/sdn/zones.cfg
+  register: proxmox_sdn_zones_cfg
+
+- name: Write the SDN vnets config
+  ansible.builtin.template:
+    src: sdn/vnets.cfg.j2
+    dest: /etc/pve/sdn/vnets.cfg
+  register: proxmox_sdn_vnets_cfg
+
+- name: Write the SDN subnets config
+  ansible.builtin.template:
+    src: sdn/subnets.cfg.j2
+    dest: /etc/pve/sdn/subnets.cfg
+  register: proxmox_sdn_subnets_cfg
+
+- name: Apply the SDN configuration (reload)
+  ansible.builtin.command: pvesh set /cluster/sdn
+  when:
+    - proxmox_sdn_apply | default(false) | bool
+  register: proxmox_sdn_applied
+  changed_when: true
